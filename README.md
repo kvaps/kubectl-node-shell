@@ -44,6 +44,14 @@ kubectl node-shell -x <node>
 # Skip specific namespace types to enter, choose any of ipc, mount, pid, net, uts
 kubectl node-shell <node> --no-ipc
 
+# Always set resource requests and limits, skipping the quota auto-detection
+# (e.g. when an admission policy requires them)
+kubectl node-shell <node> --force-resources
+
+# Run the pod with a PriorityClass, so it can preempt other pods
+# (e.g. on a node that has hit its pod limit)
+kubectl node-shell <node> --priority-class system-node-critical
+
 # Execute custom command
 kubectl node-shell <node> -- echo 123
 
