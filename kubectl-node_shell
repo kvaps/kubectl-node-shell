@@ -21,6 +21,7 @@ use_pid=true
 use_net=true
 use_uts=true
 force_resources=false
+priority_class=""
 
 if [ -t 0 ]; then
   tty=true
@@ -105,6 +106,15 @@ while [ $# -gt 0 ]; do
     ;;
   --force-resources)
     force_resources=true
+    shift
+    ;;
+  --priority-class)
+    priority_class="$2"
+    shift
+    shift
+    ;;
+  --priority-class=*)
+    priority_class="${key##*=}"
     shift
     ;;
   --)
@@ -223,6 +233,7 @@ cat <<EOT
     "hostIPC": $use_ipc,
     "hostNetwork": $use_net,
     "imagePullSecrets": $image_pull_secrets,
+    "priorityClassName": "$priority_class",
     "containers": [
       {
         "securityContext": $security_context,
