@@ -2,7 +2,7 @@
 set -e
 
 kubectl=kubectl
-version=1.11.0
+version=1.12.0
 node=""
 nodefaultctx=0
 nodefaultns=0
