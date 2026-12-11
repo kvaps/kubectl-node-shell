@@ -2,8 +2,7 @@
 set -e
 
 kubectl=kubectl
-version=1.11.1
-generator=""
+version=1.11.0
 node=""
 nodefaultctx=0
 nodefaultns=0
@@ -21,6 +20,7 @@ use_mount=true
 use_pid=true
 use_net=true
 use_uts=true
+force_resources=false
 priority_class=""
 
 if [ -t 0 ]; then
@@ -102,6 +102,10 @@ while [ $# -gt 0 ]; do
     ;;
   --no-uts)
     use_uts=false
+    shift
+    ;;
+  --force-resources)
+    force_resources=true
     shift
     ;;
   --priority-class)
@@ -210,7 +214,9 @@ resources_json='"resources": {
           "limits":   { "cpu": "'${container_cpu}'", "memory": "'${container_memory}'" },
           "requests": { "cpu": "'${container_cpu}'", "memory": "'${container_memory}'" }
         }'
-$kubectl run --image "$image" "$pod" --dry-run=server 2>&1 | grep -q 'failed quota' || resources_json='"resources": {}'
+if [ "$force_resources" = false ]; then
+  $kubectl run --image "$image" "$pod" --dry-run=server 2>&1 | grep -q 'failed quota' || resources_json='"resources": {}'
+fi
 
 if [ -n "${image_pull_secret_name}" ]; then
   image_pull_secrets='[ { "name": "'${image_pull_secret_name}'" } ]'
@@ -232,6 +238,7 @@ cat <<EOT
       {
         "securityContext": $security_context,
         "image": "$image",
+        "imagePullPolicy": "IfNotPresent",
         "name": "$name",
         "stdin": true,
         "stdinOnce": true,
@@ -250,13 +257,8 @@ cat <<EOT
 }
 EOT
 )"
-# Support Kubectl <1.18
-m=$(kubectl version --client -o yaml | awk -F'[ :"]+' '$2 == "minor" {print $3+0}')
-if [ "$m" -lt 18 ]; then
-  generator="--generator=run-pod/v1"
-fi
 
 trap "EC=\$?; $kubectl delete pod --wait=false $pod >&2 || true; exit \$EC" EXIT INT TERM
 
 echo "spawning \"$pod\" on \"$node\"" >&2
-$kubectl run --image "$image" --restart=Never --overrides="$overrides" --labels="$labels" --pod-running-timeout="$pod_running_timeout" $([ "$tty" = true ] && echo -t) -i "$pod" $generator
+$kubectl run --image "$image" --restart=Never --overrides="$overrides" --labels="$labels" --pod-running-timeout="$pod_running_timeout" $([ "$tty" = true ] && echo -t) -i "$pod"
